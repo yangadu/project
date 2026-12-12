@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>林悦声乐工作室</title>
+<meta name="claude:search" content="声乐老师的个人工作室管理应用：展示老师简介与课程，管理学员档案和课时台账，学员在线约课、请假、改约，老师维护教学资源库、回复留言，并带有生成练声提示和宣传文案的小助手。界面为紫调五线谱风格，类似教培管理小程序。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f3fa;--card:#fff;--ink:#2b1b3d;--mute:#6f6382;--line:#e4dcef;--ac:#a23b72;--ac2:#2f7d7a;--soft:#f0e6f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1223;--card:#251a31;--ink:#f1eaf7;--mute:#b3a6c4;--line:#3b2c4a;--ac:#e07bb0;--ac2:#6cc4bf;--soft:#33243f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1223;--card:#251a31;--ink:#f1eaf7;--mute:#b3a6c4;--line:#3b2c4a;--ac:#e07bb0;--ac2:#6cc4bf;--soft:#33243f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+h1,h2,h3{font-family:"Songti SC","Noto Serif SC",SimSun,serif;margin:0 0 .4em;line-height:1.3}
+h2{font-size:20px}h3{font-size:16px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 40px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px 16px}
+nav button{border:0;background:none;color:var(--mute);font:inherit;padding:6px 12px;border-radius:16px;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff}
+.hero{position:relative;margin:16px 0;padding:28px 20px;border-radius:14px;background:var(--ink);color:#f6f3fa;overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;opacity:.25}
+.hero>*{position:relative}
+.hero h1{font-size:30px;margin-bottom:4px}
+.hero p{margin:.2em 0;color:#d9cce8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.mute{color:var(--mute);font-size:13px}
+.tag{display:inline-block;background:var(--soft);color:var(--ac);border-radius:4px;padding:0 8px;font-size:12px;margin-right:6px}
+button.b,.btn{border:0;background:var(--ac);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+button.g{background:var(--soft);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+textarea{width:100%;min-height:64px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row.sp{justify-content:space-between}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
+.scroll{overflow-x:auto}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac2)}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.free{color:var(--ac2)}.busy{color:var(--mute)}
+.chip{border:1px solid var(--line);background:none;color:var(--ink);border-radius:14px;padding:2px 12px;cursor:pointer;font:inherit;font-size:13px}
+.chip.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;display:none;z-index:9;max-width:90%}
+.out{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;margin-top:8px;user-select:text}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div class="wrap" id="main"></div>
+<div id="toast"></div>
+<script>
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var KEY='vocal-studio-v1';
+function day(n){var d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function seed(){return{
+ students:[
+  {id:1,name:'陈思雨',level:'初级',goal:'音准稳定，能完整唱完一首民谣',notes:'气息偏浅，高音容易紧。',total:20,used:6,rec:[{d:day(-14),t:'气息与发声基础'},{d:day(-7),t:'音阶练习'}]},
+  {id:2,name:'王子墨',level:'中级',goal:'准备音乐学院艺考',notes:'咬字清晰，需加强情感表达。',total:30,used:18,rec:[{d:day(-10),t:'艺术歌曲《我爱你，中国》'}]},
+  {id:3,name:'李安然',level:'兴趣班',goal:'年会表演一首流行歌曲',notes:'性格内向，先建立自信。',total:10,used:2,rec:[]}],
+ slots:[{id:1,date:day(1),time:'16:00',sid:null},{id:2,date:day(1),time:'17:00',sid:2},{id:3,date:day(2),time:'10:00',sid:null},{id:4,date:day(3),time:'19:00',sid:null}],
+ log:[{d:day(-7),sid:1,n:-1,t:'上课核销'},{d:day(-10),sid:2,n:-1,t:'上课核销'}],
+ res:[{id:1,cat:'示范视频',title:'腹式呼吸示范',f:'breath.mp4'},{id:2,cat:'范唱音频',title:'《茉莉花》范唱',f:'jasmine.mp3'},{id:3,cat:'伴奏',title:'《茉莉花》钢琴伴奏',f:'jasmine-piano.mp3'},{id:4,cat:'歌谱',title:'《我爱你，中国》谱',f:'score.pdf'},{id:5,cat:'乐理文档',title:'大小调入门',f:'theory.pdf'}],
+ msgs:[{id:1,name:'张女士',text:'成人零基础可以学吗？一周上几次课合适？',reply:'完全可以，建议一周一次，每次 45 分钟，我会根据基础调整进度。'},{id:2,name:'陈思雨',text:'老师，高音总是唱不上去怎么办？',reply:''}],
+ news:[{d:day(-3),t:'本周六公益开放课：成人气息入门，欢迎旁听。'},{d:day(-9),t:'学员王子墨在市级青年歌手赛中获二等奖。'}],
+ notice:[]}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var S=load()||seed(),tab='home',cur=1,cat='全部',sel=1;
+function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},2200)}
+function stu(id){return S.students.filter(function(s){return s.id==id})[0]}
+function left(s){return s.total-s.used}
+function notify(m){S.notice.unshift(day(0)+' '+m);S.notice=S.notice.slice(0,8)}
+function nid(a){return a.reduce(function(m,x){return Math.max(m,x.id)},0)+1}
+var TABS=[['home','主页'],['stu','学员档案'],['led','课时台账'],['book','预约排课'],['res','教学资源'],['msg','咨询留言'],['ai','AI 助手']];
+function go(t){tab=t;draw()}
+function draw(){
+ $('#nav').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
+ $('#main').innerHTML=V[tab]();save();
+}
+var V={};
+V.home=function(){
+ var staff='<svg viewBox="0 0 400 200" preserveAspectRatio="none"><g stroke="#fff" stroke-width="1">'+[40,60,80,100,120].map(function(y){return '<line x1="0" x2="400" y1="'+y+'" y2="'+y+'"/>'}).join('')+'</g><g fill="#fff"><circle cx="280" cy="90" r="7"/><circle cx="320" cy="70" r="7"/><circle cx="360" cy="110" r="7"/></g></svg>';
+ return '<div class="hero">'+staff+'<h1>林悦 声乐老师</h1><p>十二年一线教学 · 中央音乐学院声乐硕士</p><p>让每个人都敢开口，唱出自己的声音。</p></div>'
+ +'<h2>教学理念</h2><div class="card">先把气息和放松做对，再谈音色和技巧。每位学员都有自己的目标曲目和阶段计划，课后留有练习提示，下节课复盘。</div>'
+ +'<h2>课程介绍</h2><div class="grid">'+[['成人兴趣班','零基础起步，从呼吸、音准到完整唱一首歌。','45 分钟 / 节'],['青少年启蒙','保护嗓音，培养乐感与舞台自信。','40 分钟 / 节'],['艺考冲刺','视唱练耳、曲目打磨、考前模拟。','60 分钟 / 节']].map(function(c){return '<div class="card"><h3>'+c[0]+'</h3><p class="mute">'+c[1]+'</p><span class="tag">'+c[2]+'</span></div>'}).join('')+'</div>'
+ +'<h2>学员成果</h2><div class="card"><span class="tag">二等奖</span>王子墨：市级青年歌手赛<br><span class="tag">考入</span>学员周可：省艺术学院声乐专业<br><span class="tag">年会</span>多位成人学员登台演唱</div>'
+ +'<h2>教学动态</h2><div class="row"><input id="nw" placeholder="发布一条新动态" style="flex:1"><button class="b" onclick="addNews()">发布</button></div>'
+ +S.news.map(function(n){return '<div class="card"><span class="mute">'+n.d+'</span><br>'+esc(n.t)+'</div>'}).join('')};
+function addNews(){var v=$('#nw').value.trim();if(!v)return toast('请先输入动态内容');S.news.unshift({d:day(0),t:v});toast('已发布');draw()}
+V.stu=function(){
+ var s=stu(sel)||S.students[0];sel=s.id;
+ return '<h2>学员档案</h2><div class="row">'+S.students.map(function(x){return '<button class="chip '+(x.id==sel?'on':'')+'" onclick="sel='+x.id+';draw()">'+esc(x.name)+'</button>'}).join('')+'</div>'
+ +'<div class="card"><h3>'+esc(s.name)+' <span class="tag">'+esc(s.level)+'</span></h3><p>学习目标：'+esc(s.goal)+'</p><p class="mute">剩余课时 '+left(s)+' / '+s.total+'</p>'
+ +'<h3>学情备注</h3><textarea id="nt">'+esc(s.notes)+'</textarea><div class="row"><button class="b" onclick="saveNote()">保存备注</button></div>'
+ +'<h3>上课记录</h3>'+(s.rec.length?s.rec.map(function(r){return '<div class="slot"><span>'+r.d+'</span><span>'+esc(r.t)+'</span></div>'}).join(''):'<p class="mute">还没有上课记录，在课时台账里核销一节课后会出现在这里。</p>')+'</div>'
+ +'<h3>新增学员</h3><div class="row"><input id="an" placeholder="姓名"><input id="ag" placeholder="学习目标" style="flex:1"><button class="b" onclick="addStu()">添加</button></div>'};
+function saveNote(){stu(sel).notes=$('#nt').value;toast('备注已保存');save()}
+function addStu(){var n=$('#an').value.trim();if(!n)return toast('请填写学员姓名');S.students.push({id:nid(S.students),name:n,level:'新学员',goal:$('#ag').value.trim()||'待沟通',notes:'',total:0,used:0,rec:[]});sel=S.students[S.students.length-1].id;toast('已添加学员');draw()}
+V.led=function(){
+ return '<h2>课时台账</h2><div class="card scroll"><table><tr><th>学员</th><th>已上</th><th>剩余</th><th>操作</th></tr>'
+ +S.students.map(function(s){var p=s.total?Math.round(s.used/s.total*100):0;return '<tr><td>'+esc(s.name)+'<div class="bar"><i style="width:'+p+'%"></i></div></td><td>'+s.used+'</td><td>'+left(s)+'</td><td><button class="b" onclick="use('+s.id+')" '+(left(s)<1?'disabled':'')+'>核销 1 节</button> <button class="b g" onclick="topup('+s.id+')">续课 +10</button></td></tr>'}).join('')+'</table></div>'
+ +'<h3>课时消耗记录</h3><div class="card">'+(S.log.length?S.log.map(function(l){var s=stu(l.sid);return '<div class="slot"><span>'+l.d+' '+esc(s?s.name:'')+'</span><span class="'+(l.n>0?'free':'busy')+'">'+(l.n>0?'+':'')+l.n+' '+esc(l.t)+'</span></div>'}).join(''):'<p class="mute">暂无记录</p>')+'</div>'};
+function use(id){var s=stu(id);if(left(s)<1)return;s.used++;s.rec.push({d:day(0),t:'常规课程'});S.log.unshift({d:day(0),sid:id,n:-1,t:'上课核销'});toast(s.name+' 剩余 '+left(s)+' 节');draw()}
+function topup(id){var s=stu(id);s.total+=10;S.log.unshift({d:day(0),sid:id,n:10,t:'续课'});toast('已为 '+s.name+' 增加 10 节');draw()}
+V.book=function(){
+ var s=stu(cur)||S.students[0];cur=s.id;
+ var mine=S.slots.filter(function(x){return x.sid==cur}),free=S.slots.filter(function(x){return !x.sid});
+ var h='<h2>预约排课</h2><div class="card"><h3>老师：开放时段</h3><div class="row"><input type="date" id="sd" value="'+day(1)+'"><input type="time" id="st" value="15:00"><button class="b" onclick="addSlot()">开放</button></div></div>'
+ +'<div class="row"><span>当前学员</span><select onchange="cur=+this.value;draw()">'+S.students.map(function(x){return '<option value="'+x.id+'"'+(x.id==cur?' selected':'')+'>'+esc(x.name)+'（剩 '+left(x)+' 节）</option>'}).join('')+'</select></div>'
+ +'<div class="card"><h3>可预约时段</h3>'+(free.length?free.map(function(x){return '<div class="slot"><span class="free">'+x.date+' '+x.time+'</span><button class="b" onclick="book('+x.id+')">预约</button></div>'}).join(''):'<p class="mute">老师暂未开放时段，请稍后再来。</p>')+'</div>'
+ +'<div class="card"><h3>我的课程</h3>'+(mine.length?mine.map(function(x){return '<div class="slot"><span>'+x.date+' '+x.time+'</span><span class="row"><select id="rs'+x.id+'"><option value="">改约到…</option>'+free.map(function(f){return '<option value="'+f.id+'">'+f.date+' '+f.time+'</option>'}).join('')+'</select><button class="b g" onclick="resched('+x.id+')">改约</button><button class="b g" onclick="leave('+x.id+')">请假</button></span></div>'}).join(''):'<p class="mute">还没有预约，从上面选一个时段吧。</p>')+'</div>'
+ +'<div class="card"><h3>消息提醒</h3>'+(S.notice.length?S.notice.map(function(n){return '<div class="mute">'+esc(n)+'</div>'}).join(''):'<p class="mute">预约、请假、改约后会在这里提醒。</p>')+'</div>';
+ return h};
+function addSlot(){var d=$('#sd').value,t=$('#st').value;if(!d||!t)return toast('请选择日期和时间');if(S.slots.some(function(x){return x.date==d&&x.time==t}))return toast('该时段已存在');S.slots.push({id:nid(S.slots),date:d,time:t,sid:null});S.slots.sort(function(a,b){return (a.date+a.time)<(b.date+b.time)?-1:1});toast('已开放 '+d+' '+t);draw()}
+function conflict(slot,ignore){return S.slots.some(function(x){return x.sid==cur&&x.id!=ignore&&x.date==slot.date&&x.time==slot.time})}
+function book(id){var s=stu(cur),sl=S.slots.filter(function(x){return x.id==id})[0];
+ if(sl.sid)return toast('该时段刚被预约');if(left(s)<1)return toast('剩余课时不足，请联系老师续课');
+ if(conflict(sl,0))return toast('你在同一时间已有课程，预约冲突');
+ sl.sid=cur;notify('【预约成功】'+s.name+' '+sl.date+' '+sl.time+'，开课前 1 小时再次提醒');toast('预约成功');draw()}
+function leave(id){var sl=S.slots.filter(function(x){return x.id==id})[0],s=stu(cur);sl.sid=null;notify('【请假】'+s.name+' 已请假 '+sl.date+' '+sl.time+'，时段已释放');toast('已请假');draw()}
+function resched(id){var to=+$('#rs'+id).value;if(!to)return toast('请先选择新的时段');var a=S.slots.filter(function(x){return x.id==id})[0],b=S.slots.filter(function(x){return x.id==to})[0];
+ if(conflict(b,id))return toast('新时段与已有课程冲突');a.sid=null;b.sid=cur;notify('【改约】'+stu(cur).name+' 由 '+a.date+' '+a.time+' 改至 '+b.date+' '+b.time);toast('改约成功');draw()}
+var CATS=['全部','示范视频','范唱音频','伴奏','歌谱','乐理文档'];
+V.res=function(){
+ var list=S.res.filter(function(r){return cat=='全部'||r.cat==cat});
+ return '<h2>教学资源库</h2><div class="row">'+CATS.map(function(c){return '<button class="chip '+(c==cat?'on':'')+'" onclick="cat=\''+c+'\';draw()">'+c+'</button>'}).join('')+'</div>'
+ +'<div class="card">'+(list.length?list.map(function(r){return '<div class="slot"><span><span class="tag">'+r.cat+'</span>'+esc(r.title)+'<br><span class="mute">'+esc(r.f)+'</span></span><button class="b g" onclick="delRes('+r.id+')">删除</button></div>'}).join(''):'<p class="mute">这个分类还没有资源，在下方上传第一份吧。</p>')+'</div>'
+ +'<div class="card"><h3>上传资源</h3><div class="row"><select id="uc">'+CATS.slice(1).map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><input id="ut" placeholder="资源名称" style="flex:1"></div><div class="row"><input type="file" id="uf"><button class="b" onclick="addRes()">上传</button></div><p class="mute">演示版只记录文件名，不会真正存储文件。</p></div>'};
+function addRes(){var t=$('#ut').value.trim(),f=$('#uf').files[0];if(!t&&!f)return toast('请填写名称或选择文件');S.res.push({id:nid(S.res),cat:$('#uc').value,title:t||f.name,f:f?f.name:'未选择文件'});toast('已上传');draw()}
+function delRes(id){S.res=S.res.filter(function(r){return r.id!=id});draw()}
+V.msg=function(){
+ return '<h2>咨询留言</h2><div class="card"><div class="row"><input id="mn" placeholder="你的称呼"></div><textarea id="mt" placeholder="想了解课程、价格或学习问题，请在这里留言"></textarea><div class="row"><button class="b" onclick="addMsg()">提交留言</button></div></div>'
+ +S.msgs.slice().reverse().map(function(m){return '<div class="card"><b>'+esc(m.name)+'</b><p>'+esc(m.text)+'</p>'+(m.reply?'<p class="free">老师回复：'+esc(m.reply)+'</p>':'<div class="row"><input id="rp'+m.id+'" placeholder="老师回复…" style="flex:1"><button class="b" onclick="reply('+m.id+')">回复</button></div>')+'</div>'}).join('')};
+function addMsg(){var n=$('#mn').value.trim(),t=$('#mt').value.trim();if(!n||!t)return toast('请填写称呼和留言内容');S.msgs.push({id:nid(S.msgs),name:n,text:t,reply:''});toast('留言已提交');draw()}
+function reply(id){var v=$('#rp'+id).value.trim();if(!v)return toast('请先输入回复');S.msgs.filter(function(m){return m.id==id})[0].reply=v;toast('已回复');draw()}
+var TIPS=['先做 2 分钟叹气放松，再开始发声，避免挤压喉头。','用 “嗯” 哼鸣从中音区滑到高音区，感受面罩共鸣。','站姿放松，肩膀下沉，吸气时腰腹向四周扩张。','每天练 10 分钟短时练习，比周末一次练一小时更有效。','唱高音前想着 “向上打开” 而不是 “用力往上顶”。'];
+var THEORY=['升号 # 让音升高半音，降号 ♭ 让音降低半音，还原号 ♮ 取消它们。','4/4 拍每小节四拍，强弱规律是强、弱、次强、弱。','大调明亮、小调柔和，区别主要在第三个音与主音的距离。','全音由两个半音构成，钢琴上隔一个键为全音。','附点音符的时值是原音符的一点五倍。'];
+var AIOUT='';
+V.ai=function(){
+ return '<h2>AI 助手</h2><p class="mute">基于模板即时生成，可直接复制修改。</p><div class="card"><div class="row"><button class="b" onclick="gen(0)">练声提示</button><button class="b" onclick="gen(1)">乐理小知识</button></div><div class="row"><input id="cn" placeholder="课程名，如 成人零基础班" style="flex:1"><button class="b" onclick="gen(2)">生成宣传文案</button></div>'+(AIOUT?'<div class="out">'+esc(AIOUT)+'</div>':'')+'</div>'};
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function gen(k){var c=($('#cn')&&$('#cn').value.trim())||'成人零基础声乐班';
+ if(k==0)AIOUT='今日练声提示：\n'+pick(TIPS)+'\n课后建议：录一段 30 秒的练习，下节课一起听。';
+ else if(k==1)AIOUT='乐理小知识：\n'+pick(THEORY);
+ else AIOUT='【'+c+'】招生中\n不会唱也没关系，从第一口呼吸开始。林悦老师一对一教学，每节课都有清晰目标和课后练习提示。\n现在预约体验课，先听听自己的声音。\n留言或在线约课，抢占本周名额。';
+ draw()}
+draw();
+</script>
+</body>
+</html>
